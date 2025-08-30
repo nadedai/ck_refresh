@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CK管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: white;
+            color: black;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* 头部样式 */
+        .header {
+            display: flex;
+            justify-content: right;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropbtn {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+            /* 关键修改：用悬停触发菜单 */
+        .dropdown:hover .dropdown-content {
+            display: block;
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background: white;
+            min-width: 120px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+            /* 下拉阴影 */
+            border-radius: 4px;
+            z-index: 1;
+        }
+
+        /* 悬停菜单项效果 */
+        .dropdown-content a {
+            color: #333;
+            padding: 10px 16px;
+            text-decoration: none;
+            display: block;
+            transition: 0.2s;
+            /* 添加悬停过渡效果 */
+        }
+
+        .dropdown-content a:hover {
+            background: #f5f7fa;
+            color: #409EFF;
+            /* 文字变蓝 */
+        }
+
+        .btn:hover {
+            background: #e0e0e0;
+        }
+
+        /* 表格样式 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #f5f5f5;
+        }
+
+        .status {
+            color: #52c41a;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <h1>CK管理</h1>
+        <header class="header">
+            <div class="button-container">
+                <div class="dropdown">
+                    <button class="dropbtn">添加</button>
+                    <div class="dropdown-content">
+                        <a href="#">扫码</a>
+                        <a href="#">导入</a>
+                    </div>
+                </div>
+                <button class="btn">导出</button>
+                <button class="btn">全部刷新</button>
+            </div>
+        </header>
+
+        <!-- 表格区域 -->
+        <main>
+            <table>
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>用户名</th>
+                        <th>状态</th>
+                        <th>更新时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td>test</td>
+                        <td class="status">正常</td>
+                        <td>2025-01-01 00:00:00</td>
+                        <td>
+                            <div class="actions">
+                                <button class="btn">刷新</button>
+                                <button class="btn">后台</button>
+                                <button class="btn">导出</button>
+                                <button class="btn">删除</button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </main>
+    </div>
+    <script src="/eel.js"></script>
+</body>
+</html>

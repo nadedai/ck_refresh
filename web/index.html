@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>淘宝CK管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: white;
+            color: black;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* 头部样式 */
+        .header {
+            display: flex;
+            justify-content: right;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropbtn {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+            /* 关键修改：用悬停触发菜单 */
+        .dropdown:hover .dropdown-content {
+            display: block;
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background: white;
+            min-width: 120px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+            /* 下拉阴影 */
+            border-radius: 4px;
+            z-index: 1;
+            font-size: 14px;
+        }
+
+        /* 悬停菜单项效果 */
+        .dropdown-content a {
+            color: #333;
+            padding: 10px 16px;
+            text-decoration: none;
+            display: block;
+            transition: 0.2s;
+            /* 添加悬停过渡效果 */
+        }
+
+        .dropdown-content a:hover {
+            background: #f5f7fa;
+            color: #409EFF;
+            /* 文字变蓝 */
+        }
+
+        .btn:hover {
+            background: #e0e0e0;
+        }
+
+        /* 表格样式 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #f5f5f5;
+        }
+
+        .status {
+            color: #52c41a;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+    </style>
+    <link rel="stylesheet" href="/my.css">
+</head>
+<body>
+    <div class="container" id="app">
+        <!-- 头部 -->
+        <h1>CK管理</h1>
+        <header class="header">
+            <div class="button-container">
+                <div class="dropdown">
+                    <button class="dropbtn">添加</button>
+                    <div class="dropdown-content">
+                        <a href= '#' @click="scanLogin">扫码</a>
+                        <a href= '#' @click="triggerFileInput()">导入</a >
+                    </div>
+                </div>
+                <button class="btn" @click="exportDataAll">全部导出</button>
+                <button class="btn" @click="refreshAll">全部刷新</button>
+            </div>
+            <!-- 隐藏的原生文件输入 -->
+            <input type="file" id="fileInput" @change="handleFileSelect(event)">
+        </header>
+
+        <!-- 表格区域 -->
+        <main>
+            <table>
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>用户名</th>
+                        <th>状态</th>
+                        <th>更新时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr  v-for="(item, index) in list" :key="index">
+                        <td>{{index + 1}}</td>
+                        <td>{{item.name}}</td>
+                        <td v-if="item.status==0" class="status">正常</td>
+                        <td v-if="item.status==1" style="color: red">失效</td>
+                        <td>{{item.update_time}}</td>
+                        <td>
+                            <div class="actions">
+                                <button class="btn" @click="refresh(item.id)">{{item.id === refreshId ? '刷新中' : '刷新'}}</button>
+                                <button class="btn" @click="backManager(item.id)">后台</button>
+                                <button class="btn" @click="exportData(item)">导出</button>
+                                <button class="btn" @click="deleteById(item.id)">删除</button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </main>
+        <!-- 消息容器 -->
+        <div class="alert-container" id="alertContainer"></div>
+    </div>
+    <script src="/eel.js"></script>
+    <script src="/vue.min.js"></script>
+
+   <script type="module">
+    import { showAlert } from '/my.js';
+        new Vue({
+            el: '#app',
+            data: {
+               list: [],
+               refreshId: null
+            },
+            methods: {
+                showMsg(msg, type = 'info'){
+                    showAlert(msg, type)
+                },
+                dataHandle(res){
+                    const obj = JSON.parse(res);
+                    if(obj.code != 0){
+                        this.showMsg(obj.msg, "error")
+                    }
+                    return obj
+                },
+                async refreshAll(){
+                    if(this.refreshId != null){
+                        this.showMsg("刷新中")
+                        return
+                    }
+                    for(let i = 0; i < this.list.length; i++){
+                        await this.refresh(this.list[i].id)
+                    }
+                },
+                async refresh(id){
+                    if(this.refreshId != null){
+                        this.showMsg("刷新中")
+                        return
+                    }
+                    this.refreshId = id
+                 
+                    try {
+                        const res = await eel.refresh(id)();
+                        const r = this.dataHandle(res);
+                        if (r.code === 0) {
+                            this.showMsg("刷新成功", "success");
+                        }
+                    } catch (error) {
+                        this.showMsg("刷新失败", "error");
+                           throw error
+                    } finally {
+                        this.refreshId = null;
+                        this.listFetch(); // 确保在最终执行
+                    }
+                },
+                backManager(id){
+                    eel.back_manager(id)()
+                },
+                listFetch(){
+                    console.log('listFetch')
+                    eel.list()().then(res=>{
+                        this.list = this.dataHandle(res).data
+                    })
+                },
+                deleteById(id){
+                    const isConfirm = confirm("确定要删除吗");
+                    eel.delete(id)().then(res=>{
+                        let r = this.dataHandle(res)
+                        if(r.code === 0){
+                            this.showMsg(r.msg, "success")
+                        }
+                        this.listFetch()
+                    })
+                },
+                triggerFileInput() {
+                    document.getElementById('fileInput').click();
+                },
+            
+                exportDataAll(){
+                    let text = ''
+                    for(let i = 0; i < this.list.length;i++){
+                        text += this.list[i].ck
+                        text += '\n'
+                    }
+                    const timestamp = this.formatDate(new Date());
+                    // 创建 Blob 对象（指定 MIME 类型为纯文本）
+                    const blob = new Blob([text], { type: 'text/plain' });
+                    // 创建临时下载链接
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `淘宝ck_${timestamp}.txt`;  // 设置默认文件名
+                    // 模拟点击触发下载
+                    link.click();
+                    // 清理临时对象
+                    URL.revokeObjectURL(link.href);
+                },
+                exportData(item){
+                    // 获取文本内容
+                    const text = item.ck;
+                    const timestamp = this.formatDate(new Date());
+                    // 创建 Blob 对象（指定 MIME 类型为纯文本）
+                    const blob = new Blob([text], { type: 'text/plain' });
+                    // 创建临时下载链接
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `${item.name}_${timestamp}.txt`;  // 设置默认文件名
+                    // 模拟点击触发下载
+                    link.click();
+                    // 清理临时对象
+                    URL.revokeObjectURL(link.href);
+                },
+                formatDate(date) {
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, '0'); // 月份补零
+                    const day = String(date.getDate()).padStart(2, '0');
+                    const hours = String(date.getHours()).padStart(2, '0');
+                    const minutes = String(date.getMinutes()).padStart(2, '0');
+                    const seconds = String(date.getSeconds()).padStart(2, '0');
+                    
+                    // 格式示例：2023-10-05_14-30-45
+                    return `${year}-${month}-${day}_${hours}-${minutes}-${seconds}`;
+                  },
+                async handleFileSelect(event) {
+                    const files = event.target.files;
+                    if (files.length > 0) {
+                        const selectedFile = files[0];
+                        const reader = new FileReader();
+                        const content = await new Promise((resolve, reject) => {
+                            reader.onload = (e) => resolve(e.target.result);
+                            reader.onerror = (e) => reject(e.target.error);
+                            reader.readAsText(selectedFile);
+                        });
+                        let r = await eel.import_data(content)();
+                        r = this.dataHandle(r)
+                        if(r.code === 0){
+                            this.showMsg("导入成功", "success")
+                            this.listFetch()
+                        }
+                        event.target.value = '';
+                    }
+                },
+                scanLogin(){
+                    eel.login()()
+                }
+            },
+            created(){
+                this.listFetch()
+                let that = this
+                function updateCK(ck){
+                   that.listFetch()
+                }
+                function newCK(ck){
+                    that.showMsg("添加成功", "success")
+                    that.listFetch()
+                 }
+                eel.expose(updateCK);
+                eel.expose(newCK);
+            },
+            // 生命周期钩子示例
+            mounted() {
+            }
+        })
+    </script>
+</body>
+</html>
